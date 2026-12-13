@@ -5,6 +5,9 @@ SIMOps 的**更新发布仓库**。里面只有三样东西：签名清单、代
 客户现场的中心服务器会定时来拉这里（`simops-update.timer`，每天 4 次带随机延迟），
 验签通过才升级，失败自动回滚。
 
+- 仓库地址：<https://github.com/long1993win/simops-releases>
+- 清单直链：<https://raw.githubusercontent.com/long1993win/simops-releases/main/stable/manifest.json>
+
 > 这个仓库**不存放任何私钥、密钥、数据库、客户数据**。私钥只在你自己的机器上。
 
 ## 目录
@@ -28,7 +31,7 @@ tools/make-release.sh       打版 + 签名 + 可选推送
    cd simops-release
    git init -b main
    git add -A && git commit -m "init: 发布仓库与长期公钥"
-   git remote add origin https://github.com/<你的账号>/simops-releases.git
+   git remote add origin git@github.com:long1993win/simops-releases.git
    git push -u origin main
    ```
 
