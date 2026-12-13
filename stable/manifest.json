@@ -1,0 +1,21 @@
+{
+  "version": "2026.12.14.2",
+  "channel": "stable",
+  "released": "2026-12-14T01:41:06+0800",
+  "notes": "首个签名更新：版本回执 + 更新器",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.14.2.tar.gz",
+      "sha256": "3b4ef74ece88b435d34509eb32d2235754935b6ff2e98a7748267a2f2fcbd7f1",
+      "size": 75426,
+      "migrations": []
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.14.2.tar.gz",
+      "sha256": "46b63fc38bea17e0b5d7d3895fe07c1678e016cdd03e36c70b3d1d853377b9de",
+      "size": 15424,
+      "migrations": []
+    }
+  }
+}
