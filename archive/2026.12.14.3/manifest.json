@@ -1,0 +1,21 @@
+{
+  "version": "2026.12.14.3",
+  "channel": "stable",
+  "released": "2026-12-14T16:11:01+0800",
+  "notes": "站点关机后端口仍显示在线/信号：加站点失联巡检 + 端口按站点心跳判定在线",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.14.3.tar.gz",
+      "sha256": "06aaabca27f0a9e9a9e7dfc557c0b0a20c4875955021ebdd6b14b8cc2dcd94ea",
+      "size": 76799,
+      "migrations": []
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.14.3.tar.gz",
+      "sha256": "5c38bad4640f9bdbcc8671ae8b48f72d470909def38d7e12b704ab8c2cd63abf",
+      "size": 15429,
+      "migrations": []
+    }
+  }
+}
