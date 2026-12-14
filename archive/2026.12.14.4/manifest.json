@@ -1,0 +1,21 @@
+{
+  "version": "2026.12.14.4",
+  "channel": "stable",
+  "released": "2026-12-14T16:20:26+0800",
+  "notes": "端口管理新增删除端口（在线/占用保护 + 审计）",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.14.4.tar.gz",
+      "sha256": "d34cd95c160a2796591e41bb2cfa342e9a10bc709413f27d256bbbc461d05301",
+      "size": 78103,
+      "migrations": []
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.14.4.tar.gz",
+      "sha256": "90884a1d3103e546c85a351ca62a69e4eebd071d25d8ce66d98293da9480263b",
+      "size": 15430,
+      "migrations": []
+    }
+  }
+}
