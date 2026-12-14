@@ -64,6 +64,7 @@
 | 43 | 新建只有「通话记录只读」的账号登录失败：`登录失败：/v1/ui/modems -> 403` | `loadData()` 用 `Promise.all` 一次拉所有页面接口（modems/sims/sms/stats…），只给 `view:calls` 的账号调 `/v1/ui/modems` 403，整个 Promise 被拒绝，登录流程随之失败 | `loadData()` 每个接口单独兜底（`safe(path, 默认值)` 捕获 403 返回空数组/空对象），没权限的页面自然空着但能登录；权限测试必须用**只勾部分权限的账号**，不要只用 admin 测 |
 | 44 | 点「清理已拔除端口/无实物卡」弹窗，再点「确定」没任何变化、提示还在 | 弹窗只把行列出来，`openDialog(..., null)` 的「确定」只关弹窗不执行删除；用户以为确定=清理，结果残余还在 | 清理弹窗的「确定」改成**批量删除列表里全部项**（逐条调 `DELETE`，汇总成功/失败 toast 并 `reloadData(); render()`），行内「删除」保留单删；UI 改完要实际点一遍确定验证数据库和提示都变化 |
 | 45 | 发版脚本中心包漏文件，客户机升级后中心起不来 | `make-release.sh` 手写中心包文件清单，新增 `rbac.py` 后清单没同步；只拷贝了 app.py/app_ext.py/mcc.py/cdr_ingest.py | `make-release.sh` 补 `rbac.py`；发布前把打好的 center 包解到临时目录 `python -c "import app"` 或至少 `python -m py_compile` 全量检查一遍，别只测本机源码 |
+| 46 | 版本矩阵显示中心还是旧版 / 边缘「需更新」`drift=true` | 手工改了 `/opt/simops/VERSION` 后**没重启服务**：中心 app 与边缘 agent 都在启动 import 时把版本号读进内存（`AGENT_VERSION`），文件改了进程不知道，两边各自报旧版本 | 同步版本号后重启 `simops-api`（中心）与 `simops-agent`（边缘），再看 `/v1/ui/versions` 确认 `app=agent_version` 且 `drift=false`；正式发版走 `simops-update` 会自动重启 |
 
 ## 五、发布与更新（GitHub）
 
@@ -112,3 +113,4 @@
 交付/发版：
 - 文档（`PITFALLS.md`/`DEPLOY.md`/`ACCESS.md`/`CLIENT-SETUP.md`）改动后同步拷到 `simops-release/docs/` 一并 commit/push，GitHub 上可查。
 - 版本号改 `simops/VERSION` → `simops-release/tools/make-release.sh --src ../simops --notes "..." --publish`，推完在 GitHub 看 `stable/manifest.json` 的 version 与 notes 是否更新。
+- 部署到机器时若手工改 `/opt/simops/VERSION`，改完必须重启中心 `simops-api` 和边缘 `simops-agent`，再用 `/v1/ui/versions` 确认 `drift=false`。
