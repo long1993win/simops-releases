@@ -1,20 +1,20 @@
 {
-  "version": "2026.12.14.5",
+  "version": "2026.12.15.1",
   "channel": "stable",
-  "released": "2026-12-14T21:01:10+0800",
-  "notes": "分机新增 TLS 端点（TLS 56061 + SRTP 强制），配套自签证书脚本与手册 §4.8",
+  "released": "2026-12-15T03:54:02+0800",
+  "notes": "2026-12-15: RBAC 账号权限/站点隔离与登录修复；短信接收修复(ME/CMGF/CMGL)；模块与卡按实物在位显示+清理删除；清理确定即批量删除；发版包补 rbac.py；踩坑文档同步 docs/",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.14.5.tar.gz",
-      "sha256": "4699da27e344b77b6c4d2b51386d0b84b6e22e0dd0a107095560429d17e01652",
-      "size": 78372,
+      "file": "pkg/center-2026.12.15.1.tar.gz",
+      "sha256": "38bcb1f0365dd41d1a29e789ee69baab75083f82befbaf98ef060c66b11fb845",
+      "size": 94812,
       "migrations": []
     },
     "edge": {
-      "file": "pkg/edge-2026.12.14.5.tar.gz",
-      "sha256": "7e6bb6b1b0997dd34272af47f27729cf1fbec10ec988a201e5e658e18f9732c6",
-      "size": 15434,
+      "file": "pkg/edge-2026.12.15.1.tar.gz",
+      "sha256": "f64845ac5563da0d35bb10e63683ddf16743637658da4c602ca1715b07a3876c",
+      "size": 15644,
       "migrations": []
     }
   }

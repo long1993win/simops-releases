@@ -19,6 +19,7 @@ stable/pkg/center-<ver>.tar.gz   中心代码包（app/ui/schema）
 stable/pkg/edge-<ver>.tar.gz     边缘代码包（agent/voice_auto）
 keys/simops-update.pub      长期公钥（客户机钉住的这一份）
 archive/<ver>/              历史版本留档（方便指定版本回装）
+docs/                       部署/权限/客户端/踩坑文档（与产品目录同步的只读副本）
 tools/make-release.sh       打版 + 签名 + 可选推送
 ```
 

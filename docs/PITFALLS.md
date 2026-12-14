@@ -1,0 +1,114 @@
+# SIMOps 踩坑总表（持续更新）
+
+> 每踩一次坑就往这里加一条；部署/改配置/交付前对照自查。
+> 详细排查过程见 `DEPLOY.md` 对应小节。
+
+## 一、编译与依赖（中心）
+
+| # | 症状 | 原因 | 防错 / 修法 |
+|---|---|---|---|
+| 1 | `apt` 装不上 asterisk | Debian 13 (trixie) 源里已删除 Asterisk | 源码编 22.12.0，版本与旧中心对齐 |
+| 2 | 外呼全 503、日志 `分机 X 未绑定模块` | 编译时缺 `libcurl4-openssl-dev` → `libcurl_cv_lib_curl_usable=no` → **`func_curl.so` / `res_curl.so` 未生成**，拨号计划 `${CURL()}` 全返回空 | apt 装 `libcurl4-openssl-dev` 重编；`res_curl` 与 `func_curl` 两个 `.so` 都要装（后者依赖前者）；自检 `core show function CURL` |
+| 3 | 分机开 SRTP 直接 488 | 缺 `libsrtp2-dev` → 无 `res_srtp.so` | 编译前把 `libsrtp2-dev` 一起装；自检 `module show like srtp` |
+| 4 | 编译时卡住不动 | `make install` 会去下 15MB 提示音 | kill 掉 `wget`，手动 `make samples` |
+| 5 | 子目录 `make -C funcs` 报 `Makefile.moddir_rules: No such file` | Asterisk 的模块构建依赖顶层 Makefile | 只在顶层 `make -j4`，再拷 `.so` |
+| 6 | `asterisk -rx` 全部 `Unable to connect` | unit 缺 `RuntimeDirectory=asterisk`，`/run/asterisk` 属主不对，`asterisk.ctl` 建不出来 | systemd unit 写 `RuntimeDirectory=asterisk` + `User/Group=asterisk` |
+| 7 | apt 报 `dpkg frontend lock held by unattended-upgr` | 后台自动升级占锁 | `systemctl stop unattended-upgrades`，kill 进程，删 `/var/lib/dpkg/lock*` |
+| 8 | 接口全 500、`permission denied for table modems` | `schema.sql` 以 postgres 身份导入，表属主是 postgres | `schema.sql` 末尾统一 `GRANT ALL ... TO simops` + `ALTER DEFAULT PRIVILEGES`（已进仓库） |
+| 9 | `ufw` 刷屏 `uid is 0 but '/' is owned by 197608` | `tar czf .` 打包后解到 `/`，把 `.` 的属主（Windows uid）带进 `/` | 解包加 `--no-same-owner`，或事后 `chown root:root / /etc` |
+| 10 | 离线包缺库（libasound2t64 / libcrypt1 等） | 预编译带 chan_alsa；最小系统没这些库 | 打包脚本用 `objdump` 对照 deb 清单做库自校验 |
+
+## 二、分机与 SRTP（最容易反复踩）
+
+| # | 症状 | 原因 | 防错 / 修法 |
+|---|---|---|---|
+| 11 | 软电话一开 SRTP 就 `488 Not Acceptable Here`，中心日志 `Couldn't negotiate stream (nothing)` | **端点选错**：主端点 `[1002]` 写了 `transport=transport-udp` 且无加密策略，`media_encryption=sdes` 只写在 `[1002-tls]` 上；Asterisk 按"用户名=端点名"匹配，软电话用 `1002` 注册永远命中主端点 | 主端点**不写 `transport=`**（UDP/TCP/TLS 全收），三套端点统一写 `media_encryption=sdes` + `optimistic=no`（已改 `central/app_ext.py`） |
+| 12 | Linphone 选了"超强加密"后打不通 | 那是 **后量子 Post Quantum ZRTP**，Linphone 自家端到端协议，Asterisk 没有 ZRTP 模块 | 客户必须选 **SRTP**（下拉四项：None / SRTP / 后量子 ZRTP / DTLS） |
+| 13 | 以为开了 SRTP 其实没加密 | SDES 的密钥放在 SDP 里，必须配 TLS；明文 UDP 上开 SRTP 等于白搭 | 信令强制 TLS + SRTP，`optimistic=no` 不许静默降级 |
+| 14 | 手机提示证书不可信 / 抓包 7 字节 TLS Alert | Linphone APK 自带 rootca.pem，**不信任用户装的 CA** | 用公网信任证书（Let's Encrypt），不要给客户装自签 CA |
+| 15 | 证书签好，外部连 5061 一直被 RST，抓包 `read 0 bytes` | `*.duckdns.org` 的 **SNI 被中间设备拦截**（dynv6 / dedyn.io / afraid.org / no-ip 正常） | 用 dynv6 之类；验收必须从**外网**实测握手，别只看本机 |
+| 16 | 证书改了不生效 | pjsip 传输 `cert_file` 没指向新证书，或文件属主不是 asterisk | 脚本会改 pjsip.conf 并 `pjsip reload`；`chown asterisk:asterisk keys/*` |
+| 17 | 找不到「媒体加密」开关 | 不在账号页，是全局设置 | Linphone 6.x：抽屉 → 设置 → 通话 → **高级通话设置** → 媒体加密 + 强制媒体加密 |
+
+## 三、边缘（B85）与中继
+
+| # | 症状 | 原因 | 防错 / 修法 |
+|---|---|---|---|
+| 18 | 换中心后隧道通、站点一直离线 | `/etc/simops/agent.json` 里的 `central`/`token` 仍是老中心（`site.env` 不会同步） | 直接改 `agent.json`；`token` 是中心全局 `SIMOS_TOKEN` |
+| 19 | 边缘回 `401` 多次、`No matching endpoint found` / `Failed to authenticate` | `[center]` 端点只有 `outbound_auth=`（自己注册用），**没有 `auth=`**；且按 From 用户名找不到端点 | 边缘加 `auth=center-cred`；再加 `[center-identify] type=identify / endpoint=center / match=10.8.0.1` |
+| 20 | 边缘日志 `edge out 12580 via {"detail":"bad token"}`，`Dial(Quectel/{"detail":"bad token"}/12580)` | 换中心只换了 token，**没换 `extensions.conf` 里两处 `http://192.168.1.40:8443`**；边缘能连上老中心，拿到 bad token JSON 当模块名 | `sed -i 's\|192.168.1.40:8443\|10.8.0.1:8443\|g' /etc/asterisk/*.conf`；自检 `grep -oE 'http://[0-9.]+:8443' extensions.conf \| sort -u` |
+| 21 | 公网能摸到 56060 / 5038 | 防火墙放太宽 | 56060、5038 只放 `10.8.0.0/24`；公网只开 5061/56061/8443/51820/10000-20000 |
+| 22 | 换中心后旧中心的口令还能注册 | 老中心 `pjsip.conf` 里还留着 `[edge-WYSE1]` 之类段落 | 删掉不用的中继三段（endpoint/aor/auth） |
+
+## 四、模块（chan_quectel）
+
+| # | 症状 | 原因 | 防错 / 修法 |
+|---|---|---|---|
+| 23 | 插上新模块没声音 / 603 | 只写 `quec_uac=1` 或只写 `uac=1` | 两个必须同写，且配 `audio=` / `alsadev=` |
+| 24 | 偶发 timeout / 串口冲突 | `data=` 误写成 if03，与 agent 抢同一个 AT 口 | `data=` 固定用 by-path 的 **if02**，if03 留给 agent |
+| 25 | 2 块模块显示 3 个端口 | `AT+GSN` 返回的是 IMSI 被当 IMEI；agent 的 workers 只增不减 | 用 `AT+CGSN`，`imei==imsi` 判无效；热插拔时删掉不在发现列表的 worker；清历史幽灵端口 `DELETE /v1/ui/modems/<旧id>` |
+| 26 | 模块卡在 `Dialing`，之后所有呼叫 `cause 44 - Requested channel not available` | 上一通未正常释放，`AT+CHUP` 排队也解不开 | `quectel restart now <id>`（语法 `restart <now\|gracefully\|when convenient> <device>`） |
+| 27 | 日志每 15 秒刷 `unable to open ... No such file` | `quectel.conf` 里残留已拔掉的幽灵设备段落 | 删掉对应 `[端口ID]` 段，`module reload chan_quectel.so` |
+| 28 | 拨短号偶发回 `NO CARRIER` | 被叫侧/卡种限制，**不是平台问题**；同一张 CMHK（454-12）卡手动拨 12580 实测能通（183 早期媒体播 IVR） | 用 11 位号码验收；短号是否接通看运营商，客户热线常播早期媒体，CDR 记 NO ANSWER/billsec 0 正常 |
+| 29 | 关机后网页端口仍显示在线/有信号 | 端口状态靠 15s 心跳，站点不在线没人改状态 | `site_offline_watcher` 90s 阈值 + 接口按站点心跳判 offline、csq 置空 |
+| 30 | 卡池里的卡都拔了，SIM 卡库还一直显示"卡池 B-PVE1:1" | 卡被拔走时只给 `card_positions.gone_at` 打了时间，**`sims.bank_id/slot` 没清**；前端又直接显示 `sims.bank_id`（更严重：派单 SQL 只挑 `bank_id is not null`，会把不在池里的卡派出去） | `post_positions` 的 absent 分支同步清 `sims.bank_id/slot`；`/v1/ui/sims` 以 `card_positions.gone_at` 为准把 bank/slot 置空；存量数据一条 SQL 修（`update sims s set bank_id=null, slot=null from card_positions cp where cp.iccid=s.iccid and cp.gone_at is not null`） |
+| 31 | 插了 hub + 4 个模块，网页上看不到 | 后端其实已识别（`/v1/ui/modems` 返回 5 条），但**前端根本没有轮询**，只在操作后刷新；插拔后必须手动点"刷新"或 F5 | `app.js` 加 15s 静默 `setInterval`（输入框聚焦 / 弹窗打开 / 标签页隐藏时跳过）；版本号 `?v=` 一并升，防浏览器缓存旧 js |
+| 32 | 新端口被起名成 `B85-9982`、`B85-9630` 这种怪名字 | `_next_label` 的正则 `^B85-(\d+)$` 把 **IMEI 后四位的 id**（`B85-9981`）也当成序号，最大值跳到 9981 | 正则改成 `\d{1,3}`（只认 1~3 位序号）；已存在的乱名用 `PUT /v1/ui/modems/{id}` 重命名为 `B85-01..05` |
+| 36 | 模块收到短信但网页永远看不到（短信接收全静默） | **四重叠加**：① `agent.py` 的 `+CMGL` 正则被补丁脚本写坏，`\s`/`\d` 变成 `/s`/`/d`，永远匹配不上（还合法不报错）；② `sms_poll` 没先 `AT+CMGF=1`，模块重启后默认 PDU 模式；③ 模块把收到的短信存 **ME**，`AT+CPMS?` 默认是 SM（0 条），只读 SM 永远为空；④ 只查 `REC UNREAD`，模块/工具列一次就可能标成 `REC READ` 而漏掉 | `sms_poll` 固定顺序：`AT+CMGF=1` → `AT+CPMS="ME"` → `AT+CSCS="GSM"` → `AT+CMGL="ALL"`（读完 `CMGD` 删除防重）；正则改无转义写法 `[+]CMGL:[ ]*([0-9]+),[ ]*"[^"]*",[ ]*"([^"]*)"`；排障先直接 AT：`AT+CPMS?`、`AT+CMGL="ALL"` 看模块里到底有没有 |
+| 37 | 本机号码突然变成 `85222117777`（其实是客服热线） | `_extract_msisdn` 只要是 `+852 xxxx xxxx` 就捡，把 CMHK 服务短信里的"企業客戶熱線"当成号码，还覆盖了 `modems.msisdn` | 号码前必须带 `號碼/号码/本机号码/number` 字样；已误写的用 `update modems set msisdn='' where id='...'` 清掉 |
+| 38 | 打开 `/ui/` 不弹账号密码框，直接进去了 | 旧版把**全局 API 令牌**存在浏览器 `localStorage.simops_token`，`boot()` 见有 token 就直接 `/v1/auth/me`（令牌算 `from_token=true` 管理员），绕过登录框 | `boot()` 拿到 `/v1/auth/me` 后若 `from_token` 为真，清掉本地 token 并弹 `askLogin()`；"用中心访问令牌进入"入口只在内存用、不再写 localStorage；`?v=` 升版本防旧 JS 缓存 |
+| 39 | 4 个 hub 上的模块同时从网页下线 | 不是软件问题：B85 内核日志 `usb 4-1: USB disconnect` + `3-10.x device disconnected`，整个 VIA hub 掉了，只剩板载那 1 个 EC25 | 查 hub 供电/接触；重插后 agent 10s 内自动重新接管，不用重启服务 |
+| 40 | 设置页点「保存并应用」报错 `missing query modem_id/peer/body` | `@app.post("/v1/ui/op")` 装饰器被错放到后面的 Pydantic 类 `SmsSendIn` 上（类被当成了接口，签名变成短信发送的三个查询参数），真正的 `ui_op` 没挂路由 | 装饰器移回 `def ui_op(...)` 上方；改完 `ast` 扫一遍有没有带装饰器的 class；另：系统设置→本地网络目前仍是演示页，保存只写 events 并不会改终端网络，终端真实网络在 Debian `/etc/network/interfaces`（B85 已 `inet dhcp`） |
+| 41 | 模块/卡拔了网页还一直显示（历史缓存） | 心跳只把拔掉的口标 `offline`、不删行；卡库把没挂在端口上的孤立卡也照样列出；统计把 offline 也算进总数 | 后端 `ui_modems` 给每行算 `present`（站点在线且 status 非 offline/dead），`ui_sims` 给每张卡算 `present`（在在线模块上 **或** 在卡池在位）；统计只算 present；前端只显示 present，拔掉的模块/卡收进「清理已拔除端口 / 清理无实物卡」，并提供 `DELETE /v1/ui/sims/{id}`（在位/有进行中分配/在卡池的卡拒绝，历史分配随卡删、记录保留） |
+| 42 | 换新浏览器打开 `/ui/` 一直白屏，登录弹窗也不出，右上角还写着 `admin` | 没登录时 `boot()` 先 `render()`，此时 `DATA.stats = {}`，`pageInfo()` 直接取 `st8.modems.total` 抛 `TypeError`，后面的 `askLogin()` 根本没执行；`index.html` 里 `.who` 还写死了 `admin` | `pageInfo()` 对统计逐项兜底（`sims/modems/sms24h/calls24h` 缺省空对象）；`index.html` `.who` 留空、`renderMenu()` 未登录时置空、退出也清空；改完务必用**全新无缓存的浏览器/无头 Chrome**验证 `/ui/` 能弹登录框 |
+| 43 | 新建只有「通话记录只读」的账号登录失败：`登录失败：/v1/ui/modems -> 403` | `loadData()` 用 `Promise.all` 一次拉所有页面接口（modems/sims/sms/stats…），只给 `view:calls` 的账号调 `/v1/ui/modems` 403，整个 Promise 被拒绝，登录流程随之失败 | `loadData()` 每个接口单独兜底（`safe(path, 默认值)` 捕获 403 返回空数组/空对象），没权限的页面自然空着但能登录；权限测试必须用**只勾部分权限的账号**，不要只用 admin 测 |
+| 44 | 点「清理已拔除端口/无实物卡」弹窗，再点「确定」没任何变化、提示还在 | 弹窗只把行列出来，`openDialog(..., null)` 的「确定」只关弹窗不执行删除；用户以为确定=清理，结果残余还在 | 清理弹窗的「确定」改成**批量删除列表里全部项**（逐条调 `DELETE`，汇总成功/失败 toast 并 `reloadData(); render()`），行内「删除」保留单删；UI 改完要实际点一遍确定验证数据库和提示都变化 |
+| 45 | 发版脚本中心包漏文件，客户机升级后中心起不来 | `make-release.sh` 手写中心包文件清单，新增 `rbac.py` 后清单没同步；只拷贝了 app.py/app_ext.py/mcc.py/cdr_ingest.py | `make-release.sh` 补 `rbac.py`；发布前把打好的 center 包解到临时目录 `python -c "import app"` 或至少 `python -m py_compile` 全量检查一遍，别只测本机源码 |
+
+## 五、发布与更新（GitHub）
+
+| # | 坑 | 防错 |
+|---|---|---|
+| 33 | 给客户端发了私钥 | 客户端只放**公钥**验签；私钥永不出本机 `~/.ssh/secrets/` |
+| 34 | GitHub 报 `Key already in use` | 用独立部署密钥 + `Host github-simops` 别名，别复用别的仓库 key |
+| 35 | 签名校验在 Windows 上失效 | 仓库加 `.gitattributes` → `* -text`，防换行符转换 |
+
+## 六、测试与自查
+
+| 手段 | 用法 |
+|---|---|
+| 回音线 | 拨 `9999`（中心 `[from-agent]`，`Answer(); Echo()`），验通道和双向音频，不花钱 |
+| SRTP 验收 | `asterisk -rx 'pjsip show channelstats'` 看 alaw Rx/Tx 与丢包 0；200 OK 里应有 `a=crypto:2 AES_CM_128_HMAC_SHA1_80` |
+| 外呼验收 | 中心日志出现 `Dial(PJSIP/<号码>@edge-<站点>)`，边缘出现 `Dial(Quectel/<端口>/<号码>)`；只看到 REGISTER 200 不算通 |
+| 必备自检 | `core show function CURL`、`module show like curl`、`pjsip show endpoint <ext> \| grep media_encryption`、`pjsip show identifies`、`quectel show devices` |
+
+## 七、工程习惯（血泪）
+
+1. **改线上文件前先备份**，改完立刻自检（`bash -n` / `asterisk -rx 'dialplan show ...'`）。
+2. **`python - <<'PY'` / heredoc 写线上文件极易被截断或吞引号**：要写文件就写成独立 `.py`/`.sh`，`scp` 上去再执行（本项目已两次因此吃亏）。
+3. **`tar` 解到 `/` 一定加 `--no-same-owner`**。
+4. **嵌套 ssh 引号灾难**：一律"本地写脚本 → scp → 远端 bash 执行"。
+5. **Asterisk 日志默认只有 notice**：排障先在 `logger.conf` 加 `full => notice,warning,error,debug,verbose` 再 `logger reload`，否则等于盲猜。
+6. **别用 `tail` 截断日志后下结论**（曾误判 pjsip.conf 被清空，其实只是 `tail | grep` 输出被截）。
+
+## 八、每次部署/升级前后必跑的自检清单（2026-12-15 补）
+
+改中心代码：
+1. `python -c "import ast; ast.parse(open('simops/central/app.py',encoding='utf-8').read())"`，发布前再检查所有 import 的模块都已进包（尤其 `rbac.py`）。
+2. 改完前端 `app.js` 用 `node -e "new Function(fs.readFileSync(...))"` 语法自检，同时把 `index.html` 的 `?v=` 版本号升一位，避免浏览器吃旧缓存。
+3. 上传后 `systemctl restart simops-api`，确认 `active`，再依次冒烟：
+   - `curl http://127.0.0.1:8443/v1/healthz`
+   - 管理员登录 `/v1/auth/login` → 拿 session token 调 `/v1/ui/stats`、`/v1/ui/modems`、`/v1/ui/sims`
+   - 只读账号（如 guest 只勾 `view:calls`）登录并确认只看到通话记录，控制台无 403 报错
+4. 用**全新无缓存 profile** 的无头 Chrome 打开 `http://<中心>:8443/ui/` 确认弹出「登录 SIMOps」；这能抓住 `pageInfo` 空数据崩溃、旧 localStorage 令牌绕过登录等问题。
+5. 改打包/发版脚本后，把生成的包解到 `/tmp` 检查核心文件齐全：`app.py app_ext.py rbac.py mcc.py cdr_ingest.py ui/app.js ui/index.html schema.sql`；边缘包 `agent.py voice_auto.py VERSION`；验证签名再 `--publish`。
+
+改边缘/模块：
+1. 改 `agent.py` 先 `python -m py_compile`，上传到 B85 **先备份**再替换、`systemctl restart simops-agent`，`tail /var/log/simops-agent.log` 确认 `已启动 N/N 个口`。
+2. 短信问题先在模块上直接查：`AT+CPIN?`、`AT+CPMS?`、`AT+CMGF=1`、`AT+CPMS="ME"`、`AT+CMGL="ALL"`，确认消息在 SM 还是 ME，再对照 `sms_poll` 是否设了 `CMGF=1` / `CPMS="ME"`。
+3. 模块下线先看 B85 `dmesg | tail`：`USB disconnect` 是 Hub 供电/接触问题，不是软件；重插后等 10s 让 agent 自动接管。
+4. 实物对应自查：拔掉模块/卡后刷新页面应自动消失；删端口/删卡前确认无进行中分配（在位会 409）。
+
+交付/发版：
+- 文档（`PITFALLS.md`/`DEPLOY.md`/`ACCESS.md`/`CLIENT-SETUP.md`）改动后同步拷到 `simops-release/docs/` 一并 commit/push，GitHub 上可查。
+- 版本号改 `simops/VERSION` → `simops-release/tools/make-release.sh --src ../simops --notes "..." --publish`，推完在 GitHub 看 `stable/manifest.json` 的 version 与 notes 是否更新。

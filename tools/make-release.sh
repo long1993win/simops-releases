@@ -42,11 +42,16 @@ VER="$(tr -d '[:space:]' < "$SRC/VERSION")"
 [[ -n "$VER" ]] || { echo "!! $SRC/VERSION 是空的" >&2; exit 2; }
 echo "==> 版本 $VER"
 
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TMP="$(mktemp -d)"
+cleanup_tmp() { "$PY" -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$TMP"; }
+trap cleanup_tmp EXIT
 mkdir -p "$TMP/center/ui" "$TMP/edge"
 
-cp -a "$SRC"/central/app.py "$SRC"/central/app_ext.py "$SRC"/central/mcc.py \
+cp -a "$SRC"/central/app.py "$SRC"/central/app_ext.py "$SRC"/central/rbac.py "$SRC"/central/mcc.py \
       "$SRC"/central/cdr_ingest.py "$TMP/center/" 2>/dev/null || true
+for f in app.py app_ext.py rbac.py mcc.py cdr_ingest.py; do
+  [[ -f "$SRC/central/$f" ]] || { echo "!! 中心包缺少 $f（打包清单要同步新增模块）" >&2; exit 1; }
+done
 [[ -f "$SRC/central/cdr_ingest.py" ]] || echo "   (提示：没有 cdr_ingest.py，通话记录采集会缺)"
 cp -a "$SRC"/ui/* "$TMP/center/ui/" 2>/dev/null || true
 cp -a "$SRC"/db/schema.sql "$TMP/center/" 2>/dev/null || true
@@ -60,6 +65,15 @@ if [[ -d "$SRC/update/migrations" ]]; then
   cp -a "$SRC/update/migrations" "$TMP/"
   echo "==> 附带 $(ls -1 "$TMP/migrations"/*.sql 2>/dev/null | wc -l) 个数据库迁移"
 fi
+
+# 打包前对将要发出去的文件做语法检查（避免本机源码能跑、漏文件/语法错进包）
+"$PY" -m py_compile "$TMP"/center/*.py "$TMP"/edge/*.py \
+  || { echo "!! 发布包内 Python 语法检查失败" >&2; exit 1; }
+"$PY" - "$TMP" <<'PY'
+import os, shutil, sys
+for sub in ("center", "edge"):
+    shutil.rmtree(os.path.join(sys.argv[1], sub, "__pycache__"), ignore_errors=True)
+PY
 
 mkdir -p "$HERE/stable/pkg"
 C_PKG="center-$VER.tar.gz"; E_PKG="edge-$VER.tar.gz"
