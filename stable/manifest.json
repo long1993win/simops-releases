@@ -1,14 +1,14 @@
 {
-  "version": "2026.12.15.12",
+  "version": "2026.12.15.13",
   "channel": "stable",
-  "released": "2026-12-15T15:47:45+0800",
-  "notes": "2026-12-15.12: 新增 PortSIP UC 客户端配置说明(域名带:5061/SRTP始终/出站代理留空)；踩坑#59",
+  "released": "2026-12-15T16:54:49+0800",
+  "notes": "2026-12-15.13: 中心拨号规则支持+852香港号码(去掉+852按8位本地号呼出)，修复拨+852号码立刻503 Service Unavailable；踩坑#60",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.12.tar.gz",
-      "sha256": "253a5fa53fd43d5abb7c25c6271f669084659103709875b03a90787e1b268c62",
-      "size": 96976,
+      "file": "pkg/center-2026.12.15.13.tar.gz",
+      "sha256": "bc86f9791e3a293aec845ccdd88a5d4e25fae9601602afce5de425721fc0a2ad",
+      "size": 96974,
       "migrations": [
         1,
         2,
@@ -16,9 +16,9 @@
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.12.tar.gz",
-      "sha256": "363eb9cdd1230a4324b4cd0bc9c12a423bf98d463391f01212ebad6f5a6a914f",
-      "size": 18564,
+      "file": "pkg/edge-2026.12.15.13.tar.gz",
+      "sha256": "ece05b3524976075343c0ca09779aff9b6a1cd08888e0f0b66a91a1619f76112",
+      "size": 18563,
       "migrations": []
     }
   }

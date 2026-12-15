@@ -1,0 +1,25 @@
+{
+  "version": "2026.12.15.13",
+  "channel": "stable",
+  "released": "2026-12-15T16:54:49+0800",
+  "notes": "2026-12-15.13: 中心拨号规则支持+852香港号码(去掉+852按8位本地号呼出)，修复拨+852号码立刻503 Service Unavailable；踩坑#60",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.15.13.tar.gz",
+      "sha256": "bc86f9791e3a293aec845ccdd88a5d4e25fae9601602afce5de425721fc0a2ad",
+      "size": 96974,
+      "migrations": [
+        1,
+        2,
+        3
+      ]
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.15.13.tar.gz",
+      "sha256": "ece05b3524976075343c0ca09779aff9b6a1cd08888e0f0b66a91a1619f76112",
+      "size": 18563,
+      "migrations": []
+    }
+  }
+}
