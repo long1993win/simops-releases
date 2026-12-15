@@ -1,0 +1,94 @@
+--- _tmp/qsrc/at_response.orig.lf.c	2026-12-15 13:35:00.842345900 +0800
++++ _tmp/qsrc/repo/asterisk-chan-quectel-master/at_response.c	2026-12-15 13:33:18.421830900 +0800
+@@ -14,6 +14,7 @@
+ 
+ #include <asterisk/logger.h>			/* ast_debug() */
+ #include <asterisk/pbx.h>			/* ast_pbx_start() */
++#include <asterisk/causes.h>			/* AST_CAUSE_BUSY / AST_CAUSE_NO_ANSWER */
+ #include <sys/sysinfo.h>
+ #include "ast_compat.h"				/* asterisk compatibility fixes */
+ 
+@@ -35,6 +36,8 @@
+ #define CLCC_CALL_TYPE_DATA	1
+ #define CLCC_CALL_TYPE_FAX	2
+ 
++static int at_response_clcc (struct pvt* pvt, char* str);
++
+ static const at_response_t at_responses_list[] = {
+ 
+ 	AT_RESPONSES_TABLE(AT_RES_AS_STRUCTLIST)
+@@ -319,10 +322,13 @@
+ 				ast_debug (1, "[%s] %s sent successfully\n", PVT_ID(pvt), at_cmd2str (ecmd->cmd));
+ 				break;
+ 			case CMD_AT_CHUP:
+-     
+ 			case CMD_AT_CHLD_1x:
+ 				CPVT_RESET_FLAGS(task->cpvt, CALL_FLAG_NEED_HANGUP);
+ 				ast_debug (1, "[%s] Successful hangup for call idx %d\n", PVT_ID(pvt), task->cpvt->call_idx);
++				/* AT+CHUP 成功后模块只回 OK、对端若无通话也不再上报 CEND/CLCC，
++				 * 必须在这里释放 cpvt，否则 pvt->dialing 永远为 1，下一通直接 cause 44 */
++				if(task->cpvt && task->cpvt != &pvt->sys_chan)
++					change_channel_state(task->cpvt, CALL_STATE_RELEASED, AST_CAUSE_NORMAL_CLEARING);
+ 				break;
+ 
+ 			case CMD_AT_CMGS:
+@@ -602,6 +608,8 @@
+ 			case CMD_AT_CHUP:
+ 			case CMD_AT_CHLD_1x:
+ 				log_cmd_response_error(pvt, ecmd, "[%s] Error sending hangup for call idx %d\n", PVT_ID(pvt), task->cpvt->call_idx);
++				if(task->cpvt && task->cpvt != &pvt->sys_chan)
++					change_channel_state(task->cpvt, CALL_STATE_RELEASED, 0);
+ 				break;
+ 
+ 			case CMD_AT_CMGR:
+@@ -1719,7 +1727,7 @@
+ 		}
+ 	} else if (dcs == 2) { // UCS-2
+ 		int cusd_nibbles = unhex(cusd, cusd);
+-		res = ucs2_to_utf8(cusd, (cusd_nibbles + 1) / 4, cusd_utf8_str, sizeof(cusd_utf8_str) - 1);
++		res = ucs2_to_utf8((const uint16_t*)cusd, (cusd_nibbles + 1) / 4, cusd_utf8_str, sizeof(cusd_utf8_str) - 1);
+ 	} else {
+ 		res = -1;
+ 	}
+@@ -1996,6 +2004,22 @@
+ 	return 0;
+ }
+ 
++/* 呼叫在拨号/通话阶段被网络侧结束（NO CARRIER / BUSY）：
++ * 释放 cpvt 并给 Asterisk 通道回挂断，避免 cpvt 永远停在 DIALING 占住模块。
++ * 旧代码只打一行日志 return 0，导致 pvt->dialing 永远为 1，
++ * 下一通 Dial 直接 cause 44（Request to call on device which can not make call）。 */
++static void at_response_call_failed(struct pvt* pvt, int cause)
++{
++	struct cpvt * cpvt = pvt->last_dialed_cpvt;
++
++	if(!cpvt)
++		cpvt = active_cpvt(pvt);
++	if(!cpvt)
++		return;
++	CPVT_RESET_FLAGS(cpvt, CALL_FLAG_NEED_HANGUP);
++	change_channel_state(cpvt, CALL_STATE_RELEASED, cause);
++}
++
+ static void at_response_busy(struct pvt* pvt, enum ast_control_frame_type control)
+ {
+ 	const struct at_queue_task * task = at_queue_head_task (pvt);
+@@ -2164,6 +2188,7 @@
+ 
+ 			case RES_BUSY:
+ 				ast_log (LOG_ERROR, "[%s] Receive BUSY\n", PVT_ID(pvt));
++				at_response_call_failed (pvt, AST_CAUSE_BUSY);
+ 				return 0;
+ 
+ 			case RES_NO_DIALTONE:
+@@ -2172,8 +2197,8 @@
+ 				break;
+ 			case RES_NO_CARRIER:
+ 				ast_log (LOG_WARNING, "[%s] Receive NO CARRIER\n", PVT_ID(pvt));
+-
+-                               return 0;
++				at_response_call_failed (pvt, AST_CAUSE_NO_ANSWER);
++				return 0;
+ 
+ 			case RES_CPIN:
+ 				/* fatal */

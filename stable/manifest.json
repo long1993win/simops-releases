@@ -1,22 +1,22 @@
 {
-  "version": "2026.12.15.4",
+  "version": "2026.12.15.5",
   "channel": "stable",
-  "released": "2026-12-15T13:22:15+0800",
-  "notes": "2026-12-15.4: 看门狗捕获 NO CARRIER/BUSY 后立即挂断残留通道，拨号失败不再转圈等 120s；踩坑 #51",
+  "released": "2026-12-15T13:35:31+0800",
+  "notes": "2026-12-15.5: 修补 chan_quectel 呼叫状态泄漏(NO CARRIER/挂断后释放 cpvt)，彻底消除 403 与模块卡 Dialing；带驱动补丁与部署说明；踩坑 #52",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.4.tar.gz",
-      "sha256": "8cd1fca4b2f0ebde5cb8367382f3caf1f018cb0d4ae15f3496ae63cf0227a91e",
-      "size": 96796,
+      "file": "pkg/center-2026.12.15.5.tar.gz",
+      "sha256": "225686b055a782db298c236e4127bfcd4a5ad808940eee955f0560ebbbd4ac0f",
+      "size": 96799,
       "migrations": [
         1
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.4.tar.gz",
-      "sha256": "975bb9dd4de9cd5a54314c8b32e934ac41160d3ffcf8f3a88691c641f9bd1bf2",
-      "size": 18564,
+      "file": "pkg/edge-2026.12.15.5.tar.gz",
+      "sha256": "432d72a0b9769cc78f079eeb0e41ad3e62255197ebd5f74dda969344966e8efd",
+      "size": 18562,
       "migrations": []
     }
   }

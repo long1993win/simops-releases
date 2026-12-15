@@ -1,0 +1,23 @@
+{
+  "version": "2026.12.15.5",
+  "channel": "stable",
+  "released": "2026-12-15T13:35:31+0800",
+  "notes": "2026-12-15.5: 修补 chan_quectel 呼叫状态泄漏(NO CARRIER/挂断后释放 cpvt)，彻底消除 403 与模块卡 Dialing；带驱动补丁与部署说明；踩坑 #52",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.15.5.tar.gz",
+      "sha256": "225686b055a782db298c236e4127bfcd4a5ad808940eee955f0560ebbbd4ac0f",
+      "size": 96799,
+      "migrations": [
+        1
+      ]
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.15.5.tar.gz",
+      "sha256": "432d72a0b9769cc78f079eeb0e41ad3e62255197ebd5f74dda969344966e8efd",
+      "size": 18562,
+      "migrations": []
+    }
+  }
+}
