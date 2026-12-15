@@ -1,14 +1,14 @@
 {
-  "version": "2026.12.15.11",
+  "version": "2026.12.15.12",
   "channel": "stable",
-  "released": "2026-12-15T14:51:41+0800",
-  "notes": "2026-12-15.11: 通话记录显示真实分机号(ext)替代写死的本机/坐席，calls.ext迁移0003并回填历史；踩坑#58",
+  "released": "2026-12-15T15:47:45+0800",
+  "notes": "2026-12-15.12: 新增 PortSIP UC 客户端配置说明(域名带:5061/SRTP始终/出站代理留空)；踩坑#59",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.11.tar.gz",
-      "sha256": "dc75ef69e36740b8605605c78f0c20a54f2cc1caf33c4af21ba9a5cd0c57799c",
-      "size": 96677,
+      "file": "pkg/center-2026.12.15.12.tar.gz",
+      "sha256": "253a5fa53fd43d5abb7c25c6271f669084659103709875b03a90787e1b268c62",
+      "size": 96976,
       "migrations": [
         1,
         2,
@@ -16,8 +16,8 @@
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.11.tar.gz",
-      "sha256": "2f397f45f2b17f528474dd762af9b1a9b9271ec45a1b427dfb3f9aebdf1c14a6",
+      "file": "pkg/edge-2026.12.15.12.tar.gz",
+      "sha256": "363eb9cdd1230a4324b4cd0bc9c12a423bf98d463391f01212ebad6f5a6a914f",
       "size": 18564,
       "migrations": []
     }

@@ -1,0 +1,25 @@
+{
+  "version": "2026.12.15.12",
+  "channel": "stable",
+  "released": "2026-12-15T15:47:45+0800",
+  "notes": "2026-12-15.12: 新增 PortSIP UC 客户端配置说明(域名带:5061/SRTP始终/出站代理留空)；踩坑#59",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.15.12.tar.gz",
+      "sha256": "253a5fa53fd43d5abb7c25c6271f669084659103709875b03a90787e1b268c62",
+      "size": 96976,
+      "migrations": [
+        1,
+        2,
+        3
+      ]
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.15.12.tar.gz",
+      "sha256": "363eb9cdd1230a4324b4cd0bc9c12a423bf98d463391f01212ebad6f5a6a914f",
+      "size": 18564,
+      "migrations": []
+    }
+  }
+}
