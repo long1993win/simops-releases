@@ -28,7 +28,7 @@ apt-get install -y libasound2-dev    # 原来缺 alsa/asoundlib.h
 ./bootstrap && ./configure --with-asterisk=/usr/src/asterisk-22.12.0/include --with-astversion=22.12.0
 make -j4
 ```
-产物校验：`md5sum chan_quectel.so` = `1536b6eaa919e5e4dbdde1deda12370b`
+产物校验：`md5sum chan_quectel.so` = `f587cda5b03e4406e0c33b3f4f6b48c6`（含第二版补丁）
 （已存档为同目录 `chan_quectel-1.1-r43-patched.so`）。
 
 ## 部署（边缘机）
@@ -45,3 +45,24 @@ asterisk -rx 'quectel show devices'       # 等 8s，全部 Free
 - 连续两通（拨出→立即挂断→再拨）第二通正常 `Called ...`，不再 403；
 - 运营商返回 `NO CARRIER` 时主叫立刻结束（不再等 120s Dial 超时）。
 - 看门狗 `simops-quectel-watchdog` 保留作为兜底，正常时不再触发重启。
+
+
+## 第二版补丁：呼出接通识别（2026-12-15 晚，chan_quectel.c.patch）
+
+### 现象
+拨打 12580 能听到语音/IVR、按拨号键查询也有效，但中心话单一直是 `NO ANSWER / billsec=0`，中心 Asterisk 一直停在 making progress（早期媒体），网页通话记录显示未接听；手动在通话中执行 `asterisk -rx "quectel cmd B85-3083 AT+CLCC"` 后设备状态立刻变 `Active 1`。
+
+### 根因
+- 初始化列表里 `AT^DSCI=1` 被伪装成 `CMD_AT_Z`，`quectel.conf` 的 `resetquectel=no` 会把它整条跳过；
+- EC20F 固件在当前网络下接通后也不会主动上报 `^DSCI` URC；
+- 驱动只有收到 `^DSCI` 事件才会 `change_channel_state(CALL_STATE_ACTIVE)`，并为呼出通道 `queue_control_channel(AST_CONTROL_ANSWER)`；收不到就一直停在 Dialing/Progress，中心 Asterisk 看不到 200 OK，于是 CDR 记 NO ANSWER。
+
+### 修复（chan_quectel.c.patch，35 行）
+监控线程 `do_monitor_phone()`：
+- 当 `chan_count[CALL_STATE_DIALING]` 或 `[CALL_STATE_ALERTING]` > 0 时，把 `poll` 超时限制为 2 秒；
+- `at_wait()` 超时（无待处理 AT 命令）时，如果有拨号/振铃中的呼叫，入队 `AT+CLCC`（不再发普通 `AT` ping）；
+- `+CLCC` 的 `state=0(active)` 走既有 `at_response_clcc()` → `change_channel_state(ACTIVE)` → 呼出分支发 `AST_CONTROL_ANSWER`，Asterisk 通道 Up，中心记 ANSWERED 并开始计 billsec。
+
+### 验证
+- 重新编译部署后从边缘 `channel originate Quectel/B85-3083/12580 application Wait 45`：约 18s 后 `quectel show device state B85-3083` 自动变成 `State: Active 1 / Active: 1 / Dialing: 0`，期间未手动执行 CLCC；挂断后回到 Free。
+- 无需再改 `quectel.conf`；看门狗保留兜底。

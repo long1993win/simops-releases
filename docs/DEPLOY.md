@@ -574,6 +574,7 @@ systemctl enable --now simops-quectel-port.timer simops-quectel-watchdog.service
 - agent 心跳会把 chan_quectel 状态作为 `qstate` 上报，网页「端口管理 → 模块通道」可看；Installer（`install-edge-asterisk.sh`）和 `simops-update` 都会自动装好并启用该服务，老机器升级后也会补上
 - 看门狗同时增量读 `/var/log/asterisk/full`：模块已回 `NO CARRIER/BUSY/ERROR` 但 Asterisk 通道没挂断时，立即 `channel request hangup`，避免主叫转圈等 120s 超时
 - **驱动补丁（2026-12-15）**：旧版 chan_quectel 1.1 rev43 在 NO CARRIER / 本地挂断后不释放 cpvt，会让模块永久停在 `Dialing`，后续每个 Dial 都 cause 44→403。修补版模块与补丁见 `simops/edge/chan_quectel-fix/`：备份原 `.so` 后覆盖 `/usr/lib/asterisk/modules/chan_quectel.so` 并 `systemctl restart asterisk`；看门狗保留兜底。
+- **接通识别补丁（2026-12-15 晚）**：EC20F 在此网络下不发 `^DSCI`，呼出接通后驱动不会自动 ACTIVE（话单误记 NO ANSWER、网页不显示已接听）。同一修补版模块另含 `chan_quectel.c.patch`：拨号/振铃阶段每 2s 自动发 `AT+CLCC`，state=0 即触发应答；部署仍是覆盖同一个 `chan_quectel.so` 后重启 Asterisk（md5 以 `simops/edge/chan_quectel-fix/README.md` 为准）。
 
 **7) 验证**
 

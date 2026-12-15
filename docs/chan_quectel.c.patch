@@ -1,0 +1,35 @@
+--- _tmp/qsrc/chan_quectel.orig.lf.c	2026-12-15 14:00:37.517841100 +0800
++++ _tmp/qsrc/repo/asterisk-chan-quectel-master/chan_quectel.c	2026-12-15 13:56:47.962918200 +0800
+@@ -659,6 +659,16 @@
+ 		if(t < 0)
+ 			t = pvt->timeout;
+ 
++		/* 拨号/振铃阶段每 2 秒主动查一次 AT+CLCC：
++		 * 这台 EC20F 在接通后不上报 ^DSCI，只靠 CLCC 轮询才知道对端已应答
++		 * (state=0 active)，否则通道一直停在 Dialing，中心话单永远记 NO ANSWER。 */
++		{
++			int need_clcc = (PVT_STATE(pvt, chan_count[CALL_STATE_DIALING]) > 0
++			              || PVT_STATE(pvt, chan_count[CALL_STATE_ALERTING]) > 0);
++			if(need_clcc && (t < 0 || t > 2000))
++				t = 2000;
++		}
++
+ 		ast_mutex_unlock (&pvt->lock);
+ 
+ 		if (!at_wait (fd, &t))
+@@ -670,7 +680,14 @@
+ 				ast_log (LOG_ERROR, "[%s] timedout while waiting '%s' in response to '%s'\n", dev, at_res2str (ecmd->res), at_cmd2str (ecmd->cmd));
+ 				goto e_cleanup;
+ 			}
+-			at_enqueue_ping(&pvt->sys_chan);
++			{
++				int need_clcc = (PVT_STATE(pvt, chan_count[CALL_STATE_DIALING]) > 0
++				              || PVT_STATE(pvt, chan_count[CALL_STATE_ALERTING]) > 0);
++				if(need_clcc)
++					at_enqueue_clcc(&pvt->sys_chan);
++				else
++					at_enqueue_ping(&pvt->sys_chan);
++			}
+ 			ast_mutex_unlock (&pvt->lock);
+ 			continue;
+ 		}

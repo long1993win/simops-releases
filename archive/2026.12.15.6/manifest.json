@@ -1,0 +1,23 @@
+{
+  "version": "2026.12.15.6",
+  "channel": "stable",
+  "released": "2026-12-15T14:01:15+0800",
+  "notes": "2026-12-15.6: chan_quectel 拨号期每2s轮询AT+CLCC识别呼出接通，话单正确记ANSWERED；纠正#53误判并新增#54；补丁与so存档",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.15.6.tar.gz",
+      "sha256": "940e30d248c87e4b3cef446ae06de68c75e17d86c3e67d84414052f8844fd67f",
+      "size": 96798,
+      "migrations": [
+        1
+      ]
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.15.6.tar.gz",
+      "sha256": "6b12df4c915a5e3801f1f0f5f6a85f4b51575da919b87d4390eb890bfd71a7af",
+      "size": 18565,
+      "migrations": []
+    }
+  }
+}
