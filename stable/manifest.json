@@ -1,20 +1,22 @@
 {
-  "version": "2026.12.15.2",
+  "version": "2026.12.15.3",
   "channel": "stable",
-  "released": "2026-12-15T12:57:14+0800",
-  "notes": "2026-12-15.2: 新建分机自动填下一个空闲分机号；保存前前端校验、失败保留输入并在弹窗内显示错误；踩坑文档补 #47",
+  "released": "2026-12-15T13:14:11+0800",
+  "notes": "2026-12-15.3: 边缘多模块看门狗(自动CHUP/重启卡线模块，开机自启)；agent心跳上报qstate，网页端口页显示模块通道；新增 update/migrations 0001_qstate.sql；simops-update 补 rbac.py 与看门狗安装；踩坑 #48-50",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.2.tar.gz",
-      "sha256": "d33197d287278df0e2b315e231fa58b61d0ca91ed0be9c6f1307d97ad8f32b8e",
-      "size": 96326,
-      "migrations": []
+      "file": "pkg/center-2026.12.15.3.tar.gz",
+      "sha256": "6b147dbb3ddf7166c6e2f6720b5f3e5fbdc3ca8e55256f3cf41fdee3e6db00d9",
+      "size": 96792,
+      "migrations": [
+        1
+      ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.2.tar.gz",
-      "sha256": "9a7f60a911f8914c505c60ce9692b14bffb9096a6ea9f6f1b276a810b76cc7d5",
-      "size": 15650,
+      "file": "pkg/edge-2026.12.15.3.tar.gz",
+      "sha256": "566f89376522acb0fea26c77e9f863321543292621daa13198d3d4ec8221e76e",
+      "size": 17941,
       "migrations": []
     }
   }

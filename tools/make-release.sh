@@ -58,6 +58,8 @@ cp -a "$SRC"/db/schema.sql "$TMP/center/" 2>/dev/null || true
 printf '%s\n' "$VER" > "$TMP/center/VERSION"
 
 cp -a "$SRC"/edge/agent.py "$SRC"/edge/voice_auto.py "$TMP/edge/" 2>/dev/null || true
+# 边缘辅助脚本（看门狗）：simops-update 会在边缘端自动装到 /usr/local/bin 并启用服务
+cp -a "$SRC"/edge/simops-quectel-watchdog.sh "$SRC"/edge/simops-quectel-watchdog.service "$TMP/edge/" 2>/dev/null || true
 printf '%s\n' "$VER" > "$TMP/edge/VERSION"
 
 # 迁移脚本（可选）：产品仓库 update/migrations/NNNN_说明.sql

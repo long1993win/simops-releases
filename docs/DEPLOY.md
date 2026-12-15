@@ -570,7 +570,8 @@ systemctl enable --now simops-quectel-port.timer simops-quectel-watchdog.service
 为什么需要这两个：
 
 - EC20 的 `/dev/ttyUSB*` 会随模块重启漂移，`data=` 写死就会失效 → **port** 脚本按 IMEI 找口，改了自动重启设备
-- 挂断后 chan_quectel 有时停在 `Dialing` 不回 `Free`，下一通直接 603 → **watchdog** 在"无通话且连续卡住"时发 `AT+CHUP`，必要时 `quectel restart now`
+- 挂断后 chan_quectel 有时停在 `Dialing` 不回 `Free`（主叫在拨号/早期媒体阶段先挂断时最易触发），下一通 Dial 直接 cause 44 → 中心回 403 → **watchdog** 对**每个模块**独立判断：`quectel show devices` 为 `Dialing/Active` 且 `core show channels` 无 `Quectel/<id>-` 通道，连续 3 次（≈9s）才先发 `AT+CHUP`，仍不回 `Free` 再 `quectel restart now`，恢复后冷却 45s；手动排查用 `simops-quectel-watchdog.sh --check`（打印各模块状态与通道数）
+- agent 心跳会把 chan_quectel 状态作为 `qstate` 上报，网页「端口管理 → 模块通道」可看；Installer（`install-edge-asterisk.sh`）和 `simops-update` 都会自动装好并启用该服务，老机器升级后也会补上
 
 **7) 验证**
 
@@ -1164,6 +1165,7 @@ asterisk -rx 'pjsip show registrations' | grep reg-center         # Registered
 asterisk -rx 'quectel show devices'                               # State = Free
 lsof /dev/snd/pcmC*D*p 2>/dev/null | grep -q asterisk && echo "音频通道已打开"
 systemctl is-active simops-quectel-port.timer simops-quectel-watchdog
+/usr/local/bin/simops-quectel-watchdog.sh --check                  # 各模块状态 + 通道数（卡住时 State=Dialing/Active 且通道=0）
 ```
 
 **最终验收**：手机客户端注册站点 `站点IP:5060`，拨一个确定能通的号码，

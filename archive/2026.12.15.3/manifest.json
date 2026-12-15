@@ -1,0 +1,23 @@
+{
+  "version": "2026.12.15.3",
+  "channel": "stable",
+  "released": "2026-12-15T13:14:11+0800",
+  "notes": "2026-12-15.3: 边缘多模块看门狗(自动CHUP/重启卡线模块，开机自启)；agent心跳上报qstate，网页端口页显示模块通道；新增 update/migrations 0001_qstate.sql；simops-update 补 rbac.py 与看门狗安装；踩坑 #48-50",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.15.3.tar.gz",
+      "sha256": "6b147dbb3ddf7166c6e2f6720b5f3e5fbdc3ca8e55256f3cf41fdee3e6db00d9",
+      "size": 96792,
+      "migrations": [
+        1
+      ]
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.15.3.tar.gz",
+      "sha256": "566f89376522acb0fea26c77e9f863321543292621daa13198d3d4ec8221e76e",
+      "size": 17941,
+      "migrations": []
+    }
+  }
+}

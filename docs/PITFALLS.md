@@ -103,15 +103,20 @@
    - 管理员登录 `/v1/auth/login` → 拿 session token 调 `/v1/ui/stats`、`/v1/ui/modems`、`/v1/ui/sims`
    - 只读账号（如 guest 只勾 `view:calls`）登录并确认只看到通话记录，控制台无 403 报错
 4. 用**全新无缓存 profile** 的无头 Chrome 打开 `http://<中心>:8443/ui/` 确认弹出「登录 SIMOps」；这能抓住 `pageInfo` 空数据崩溃、旧 localStorage 令牌绕过登录等问题。
-5. 改打包/发版脚本后，把生成的包解到 `/tmp` 检查核心文件齐全：`app.py app_ext.py rbac.py mcc.py cdr_ingest.py ui/app.js ui/index.html schema.sql`；边缘包 `agent.py voice_auto.py VERSION`；验证签名再 `--publish`。
+5. 改打包/发版脚本后，把生成的包解到 `/tmp` 检查核心文件齐全：`app.py app_ext.py rbac.py mcc.py cdr_ingest.py ui/app.js ui/index.html schema.sql`；边缘包 `agent.py voice_auto.py VERSION simops-quectel-watchdog.sh simops-quectel-watchdog.service`；验证签名再 `--publish`。
+6. 新增数据库列时同步加 `simops/update/migrations/NNNN_xxx.sql` 并确认云端列已存在（老库属主是 postgres，应用进程自己 ALTER 会失败）；部署后 curl 对应接口确认字段有值。
 
 改边缘/模块：
 1. 改 `agent.py` 先 `python -m py_compile`，上传到 B85 **先备份**再替换、`systemctl restart simops-agent`，`tail /var/log/simops-agent.log` 确认 `已启动 N/N 个口`。
 2. 短信问题先在模块上直接查：`AT+CPIN?`、`AT+CPMS?`、`AT+CMGF=1`、`AT+CPMS="ME"`、`AT+CMGL="ALL"`，确认消息在 SM 还是 ME，再对照 `sms_poll` 是否设了 `CMGF=1` / `CPMS="ME"`。
 3. 模块下线先看 B85 `dmesg | tail`：`USB disconnect` 是 Hub 供电/接触问题，不是软件；重插后等 10s 让 agent 自动接管。
 4. 实物对应自查：拔掉模块/卡后刷新页面应自动消失；删端口/删卡前确认无进行中分配（在位会 409）。
+5. 通话类故障先看边缘：`simops-quectel-watchdog.sh --check`（State 与通道数）、`systemctl is-active simops-quectel-watchdog`、`asterisk -rx "quectel show devices"`；拨号 403 且日志有 cause 44 多半是模块卡在 Dialing，等看门狗自动 CHUP/重启（约 9~15 秒）即可，不用手工重启。
 
 交付/发版：
 - 文档（`PITFALLS.md`/`DEPLOY.md`/`ACCESS.md`/`CLIENT-SETUP.md`）改动后同步拷到 `simops-release/docs/` 一并 commit/push，GitHub 上可查。
 - 版本号改 `simops/VERSION` → `simops-release/tools/make-release.sh --src ../simops --notes "..." --publish`，推完在 GitHub 看 `stable/manifest.json` 的 version 与 notes 是否更新。
 - 部署到机器时若手工改 `/opt/simops/VERSION`，改完必须重启中心 `simops-api` 和边缘 `simops-agent`，再用 `/v1/ui/versions` 确认 `drift=false`。
+| 48 | 主叫在拨号/早期媒体阶段先挂断，下一通 12580 提示 403（日志 `Request to call on device which can not make call at this moment` / cause 44） | chan_quectel 状态机缺陷：Quectel 通道已随主叫挂断被销毁，但模块没收到 `AT+CHUP`，`quectel show devices` 停在 `Dialing/Active`，驱动自己不会自愈，后续每通 Dial 都 cause 44 → 中心转 403 | 边缘启用 `simops-quectel-watchdog.service`：对每个模块独立判断「状态 Dialing/Active 且 `core show channels` 无 `Quectel/<id>-` 通道」，连续 3 次（≈9s）先 `quectel cmd <id> AT+CHUP`，仍非 Free 再 `quectel restart now <id>`，冷却 45s；排查用 `simops-quectel-watchdog.sh --check`；注意 `Not connec` 中间有空格，解析不能只取 `$3`；agent 心跳上报 `qstate`，网页端口页显示「模块通道」 |
+| 49 | 中心启动日志打印「modem qstate/label 列创建失败 must be owner of table modems」，接口 500 `UndefinedColumn` | 老库表属主是 `postgres`，应用角色 `simops` 只有 DML 权限没有 ALTER；startup 里 `alter table` 失败只 print 不退出 | 新增列写进 `simops/update/migrations/NNNN_xxx.sql`，由 `simops-update` 以 postgres 身份执行（已加 `0001_qstate.sql`）；手工补列用 `sudo -u postgres psql -d simops -c "alter table ..."`；部署后 curl 接口确认字段真的存在，不要只看 startup 没报错 |
+| 50 | 客户机升级中心后 `rbac.py` 没更新 / 老边缘升级后仍没有看门狗服务 | `simops-update` 的 center 备份/回滚/安装三处文件清单也漏了 `rbac.py`；edge 只装 `agent.py/voice_auto.py/VERSION`，辅助脚本从不下发 | `simops-update` 三处清单补 `rbac.py`；edge 装完主程序后若包内有 `simops-quectel-watchdog.sh/.service` 就安装到 `/usr/local/bin`、`/etc/systemd/system` 并 `daemon-reload && enable --now`；`make-release.sh` 边缘包同步打进这两个文件 |
