@@ -1,23 +1,24 @@
 {
-  "version": "2026.12.15.10",
+  "version": "2026.12.15.11",
   "channel": "stable",
-  "released": "2026-12-15T14:38:55+0800",
-  "notes": "2026-12-15.10: 修复4位分机互拨规则(_1XX->_1XXX)，1008可直拨1002；踩坑#57",
+  "released": "2026-12-15T14:51:41+0800",
+  "notes": "2026-12-15.11: 通话记录显示真实分机号(ext)替代写死的本机/坐席，calls.ext迁移0003并回填历史；踩坑#58",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.10.tar.gz",
-      "sha256": "49214b7a09190e36c1ea1f7af1641ad63bb7054a1f836e3e1cc47240e8a4416d",
-      "size": 96639,
+      "file": "pkg/center-2026.12.15.11.tar.gz",
+      "sha256": "dc75ef69e36740b8605605c78f0c20a54f2cc1caf33c4af21ba9a5cd0c57799c",
+      "size": 96677,
       "migrations": [
         1,
-        2
+        2,
+        3
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.10.tar.gz",
-      "sha256": "32c145249f1ff0395573ae62290edff37949a5f2dbda26e2356dc29a4e06794e",
-      "size": 18563,
+      "file": "pkg/edge-2026.12.15.11.tar.gz",
+      "sha256": "2f397f45f2b17f528474dd762af9b1a9b9271ec45a1b427dfb3f9aebdf1c14a6",
+      "size": 18564,
       "migrations": []
     }
   }
