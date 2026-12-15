@@ -1,21 +1,22 @@
 {
-  "version": "2026.12.15.8",
+  "version": "2026.12.15.9",
   "channel": "stable",
-  "released": "2026-12-15T14:09:08+0800",
-  "notes": "2026-12-15.8: 修复 +86 兼容分支跳转(回到 from-agent 走绑定查询，不再漏 SITE/MODEM)",
+  "released": "2026-12-15T14:36:00+0800",
+  "notes": "2026-12-15.9: 端口管理显示模块通话状态与实时时长(已通话/已等待，适配Outgoing/Incoming)；modems.qstate_since迁移0002",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.8.tar.gz",
-      "sha256": "afb6fff05885f6dbdd4c1edda23ae3119e3651db49ef6fef9c637b39629d6c72",
-      "size": 96796,
+      "file": "pkg/center-2026.12.15.9.tar.gz",
+      "sha256": "fa1a50ecbb790de470a690177f596d79ed7816769d83f464f0523b01923cba6e",
+      "size": 96638,
       "migrations": [
-        1
+        1,
+        2
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.8.tar.gz",
-      "sha256": "e03919dac85c3a260df4591ad407c5260c148c6832640e418180f13fbc208294",
+      "file": "pkg/edge-2026.12.15.9.tar.gz",
+      "sha256": "cfa9d002040e94e9e9e63b8ac4153f50022d2694e568d0dc80f25b1484c42d32",
       "size": 18565,
       "migrations": []
     }
