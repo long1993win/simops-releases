@@ -1,0 +1,23 @@
+{
+  "version": "2026.12.15.8",
+  "channel": "stable",
+  "released": "2026-12-15T14:09:08+0800",
+  "notes": "2026-12-15.8: 修复 +86 兼容分支跳转(回到 from-agent 走绑定查询，不再漏 SITE/MODEM)",
+  "min_from": "",
+  "pkgs": {
+    "center": {
+      "file": "pkg/center-2026.12.15.8.tar.gz",
+      "sha256": "afb6fff05885f6dbdd4c1edda23ae3119e3651db49ef6fef9c637b39629d6c72",
+      "size": 96796,
+      "migrations": [
+        1
+      ]
+    },
+    "edge": {
+      "file": "pkg/edge-2026.12.15.8.tar.gz",
+      "sha256": "e03919dac85c3a260df4591ad407c5260c148c6832640e418180f13fbc208294",
+      "size": 18565,
+      "migrations": []
+    }
+  }
+}

@@ -1,22 +1,22 @@
 {
-  "version": "2026.12.15.7",
+  "version": "2026.12.15.8",
   "channel": "stable",
-  "released": "2026-12-15T14:05:40+0800",
-  "notes": "2026-12-15.7: 中心 from-agent 兼容 +86 前缀(去+86后出局)；记录 Linphone Prefix 导致 404 的踩坑 #55；同步拨号计划模板",
+  "released": "2026-12-15T14:09:08+0800",
+  "notes": "2026-12-15.8: 修复 +86 兼容分支跳转(回到 from-agent 走绑定查询，不再漏 SITE/MODEM)",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.7.tar.gz",
-      "sha256": "f1a32fa8293955e8d50ffa35fe73648444368b91419748613688b76cf267036e",
-      "size": 96798,
+      "file": "pkg/center-2026.12.15.8.tar.gz",
+      "sha256": "afb6fff05885f6dbdd4c1edda23ae3119e3651db49ef6fef9c637b39629d6c72",
+      "size": 96796,
       "migrations": [
         1
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.7.tar.gz",
-      "sha256": "a6630d61931476bece52e58766d5663540195c6e1673b9d8a730df91e301264a",
-      "size": 18567,
+      "file": "pkg/edge-2026.12.15.8.tar.gz",
+      "sha256": "e03919dac85c3a260df4591ad407c5260c148c6832640e418180f13fbc208294",
+      "size": 18565,
       "migrations": []
     }
   }
