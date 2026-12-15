@@ -1,22 +1,22 @@
 {
-  "version": "2026.12.15.6",
+  "version": "2026.12.15.7",
   "channel": "stable",
-  "released": "2026-12-15T14:01:15+0800",
-  "notes": "2026-12-15.6: chan_quectel 拨号期每2s轮询AT+CLCC识别呼出接通，话单正确记ANSWERED；纠正#53误判并新增#54；补丁与so存档",
+  "released": "2026-12-15T14:05:40+0800",
+  "notes": "2026-12-15.7: 中心 from-agent 兼容 +86 前缀(去+86后出局)；记录 Linphone Prefix 导致 404 的踩坑 #55；同步拨号计划模板",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.6.tar.gz",
-      "sha256": "940e30d248c87e4b3cef446ae06de68c75e17d86c3e67d84414052f8844fd67f",
+      "file": "pkg/center-2026.12.15.7.tar.gz",
+      "sha256": "f1a32fa8293955e8d50ffa35fe73648444368b91419748613688b76cf267036e",
       "size": 96798,
       "migrations": [
         1
       ]
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.6.tar.gz",
-      "sha256": "6b12df4c915a5e3801f1f0f5f6a85f4b51575da919b87d4390eb890bfd71a7af",
-      "size": 18565,
+      "file": "pkg/edge-2026.12.15.7.tar.gz",
+      "sha256": "a6630d61931476bece52e58766d5663540195c6e1673b9d8a730df91e301264a",
+      "size": 18567,
       "migrations": []
     }
   }
