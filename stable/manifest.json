@@ -1,20 +1,20 @@
 {
-  "version": "2026.12.15.1",
+  "version": "2026.12.15.2",
   "channel": "stable",
-  "released": "2026-12-15T03:54:02+0800",
-  "notes": "2026-12-15: RBAC 账号权限/站点隔离与登录修复；短信接收修复(ME/CMGF/CMGL)；模块与卡按实物在位显示+清理删除；清理确定即批量删除；发版包补 rbac.py；踩坑文档同步 docs/",
+  "released": "2026-12-15T12:57:14+0800",
+  "notes": "2026-12-15.2: 新建分机自动填下一个空闲分机号；保存前前端校验、失败保留输入并在弹窗内显示错误；踩坑文档补 #47",
   "min_from": "",
   "pkgs": {
     "center": {
-      "file": "pkg/center-2026.12.15.1.tar.gz",
-      "sha256": "38bcb1f0365dd41d1a29e789ee69baab75083f82befbaf98ef060c66b11fb845",
-      "size": 94812,
+      "file": "pkg/center-2026.12.15.2.tar.gz",
+      "sha256": "d33197d287278df0e2b315e231fa58b61d0ca91ed0be9c6f1307d97ad8f32b8e",
+      "size": 96326,
       "migrations": []
     },
     "edge": {
-      "file": "pkg/edge-2026.12.15.1.tar.gz",
-      "sha256": "f64845ac5563da0d35bb10e63683ddf16743637658da4c602ca1715b07a3876c",
-      "size": 15644,
+      "file": "pkg/edge-2026.12.15.2.tar.gz",
+      "sha256": "9a7f60a911f8914c505c60ce9692b14bffb9096a6ea9f6f1b276a810b76cc7d5",
+      "size": 15650,
       "migrations": []
     }
   }

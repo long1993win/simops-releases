@@ -65,6 +65,7 @@
 | 44 | 点「清理已拔除端口/无实物卡」弹窗，再点「确定」没任何变化、提示还在 | 弹窗只把行列出来，`openDialog(..., null)` 的「确定」只关弹窗不执行删除；用户以为确定=清理，结果残余还在 | 清理弹窗的「确定」改成**批量删除列表里全部项**（逐条调 `DELETE`，汇总成功/失败 toast 并 `reloadData(); render()`），行内「删除」保留单删；UI 改完要实际点一遍确定验证数据库和提示都变化 |
 | 45 | 发版脚本中心包漏文件，客户机升级后中心起不来 | `make-release.sh` 手写中心包文件清单，新增 `rbac.py` 后清单没同步；只拷贝了 app.py/app_ext.py/mcc.py/cdr_ingest.py | `make-release.sh` 补 `rbac.py`；发布前把打好的 center 包解到临时目录 `python -c "import app"` 或至少 `python -m py_compile` 全量检查一遍，别只测本机源码 |
 | 46 | 版本矩阵显示中心还是旧版 / 边缘「需更新」`drift=true` | 手工改了 `/opt/simops/VERSION` 后**没重启服务**：中心 app 与边缘 agent 都在启动 import 时把版本号读进内存（`AGENT_VERSION`），文件改了进程不知道，两边各自报旧版本 | 同步版本号后重启 `simops-api`（中心）与 `simops-agent`（边缘），再看 `/v1/ui/versions` 确认 `app=agent_version` 且 `drift=false`；正式发版走 `simops-update` 会自动重启 |
+| 47 | 新建分机点保存只看到「保存失败…」，不知道错在哪 | 表单里「分机号」只有 placeholder `1001` 看起来像已填，用户以为是默认值没填/填错 → 后端 400；同时弹窗在提交前就关闭，错误只以 1.9s toast 一闪而过，输入也丢了 | 新建分机自动填入下一个空闲分机号（1001 起）；保存前前端先校验 3~8 位数字且不以 0 开头；失败时把错误显示在重新打开的弹窗顶部并保留已填内容；后端仍保留同样的校验作最后防线 |
 
 ## 五、发布与更新（GitHub）
 
